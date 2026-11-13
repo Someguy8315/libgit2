@@ -9,8 +9,6 @@ on:
       debug:
         type: boolean
         description: Debugging output
-  schedule:
-  - cron: '15 4 * * *'
 
 permissions:
   contents: read

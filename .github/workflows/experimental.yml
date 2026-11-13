@@ -3,10 +3,6 @@
 name: Experimental Features
 
 on:
-  push:
-    branches: [ main, maint/* ]
-  pull_request:
-    branches: [ main, maint/* ]
   workflow_dispatch:
 
 env:
