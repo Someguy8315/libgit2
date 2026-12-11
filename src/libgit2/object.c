@@ -208,10 +208,6 @@ int git_object_lookup_prefix(
 		return GIT_EAMBIGUOUS;
 	}
 
-	error = git_repository_odb__weakptr(&odb, repo);
-	if (error < 0)
-		return error;
-
 	oid_hexsize = git_oid_hexsize(repo->oid_type);
 
 	if (len > oid_hexsize)
@@ -248,10 +244,18 @@ int git_object_lookup_prefix(
 			 * it is the same cost for packed and loose object backends,
 			 * but it may be much more costly for sqlite and hiredis.
 			 */
+			error = git_repository_odb__weakptr(&odb, repo);
+			if (error < 0)
+				return error;
+
 			error = git_odb_read(&odb_obj, odb, id);
 		}
 	} else {
 		git_oid short_oid;
+
+		error = git_repository_odb__weakptr(&odb, repo);
+		if (error < 0)
+			return error;
 
 		git_oid_clear(&short_oid, repo->oid_type);
 		git_oid__cpy_prefix(&short_oid, id, len);
