@@ -176,6 +176,29 @@ void test_win32_systemdir__finds_etc_in_path(void)
 #endif
 }
 
+void test_win32_systemdir__finds_etc_from_git_bash(void)
+{
+#ifdef GIT_WIN32
+	git_str expected = GIT_STR_INIT, out = GIT_STR_INIT, bin = GIT_STR_INIT;
+
+	populate_fake_gfw(&expected, gfw_path_root.ptr, "path", true, false, false, false);
+	cl_git_pass(git_str_joinpath(&bin, gfw_path_root.ptr, "ucrt64/bin"));
+	cl_git_pass(git_futils_mkdir_r(bin.ptr, 0755));
+	cl_git_pass(git_str_puts(&bin, "/git.exe"));
+	cl_git_mkfile(bin.ptr, "This is a fake executable.");
+	git_str_rtruncate_at_char(&bin, '/');
+	fix_path(&bin);
+	cl_setenv("PATH", bin.ptr);
+
+	cl_git_pass(git_win32__find_system_dirs(&out, "etc"));
+	cl_assert_equal_s(expected.ptr, out.ptr);
+
+	git_str_dispose(&bin);
+	git_str_dispose(&expected);
+	git_str_dispose(&out);
+#endif
+}
+
 void test_win32_systemdir__finds_mingw64_etc_in_path(void)
 {
 #ifdef GIT_WIN32

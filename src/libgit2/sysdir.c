@@ -157,9 +157,23 @@ static int find_sysdir_in_path(git_win32_path out)
 	 * 'cmd' directory, trim that.
 	 */
 	if (out_len >= CONST_STRLEN(L"\\bin") &&
-	    wcsncmp(&out[out_len - CONST_STRLEN(L"\\bin")], L"\\bin", CONST_STRLEN(L"\\bin")) == 0)
+	    _wcsnicmp(&out[out_len - CONST_STRLEN(L"\\bin")], L"\\bin", CONST_STRLEN(L"\\bin")) == 0) {
+		static const wchar_t *prefixes[] = { L"\\ucrt64", L"\\mingw64", L"\\mingw32", NULL };
+		const wchar_t **prefix;
+
 		out_len -= CONST_STRLEN(L"\\bin");
-	else if (out_len >= CONST_STRLEN(L"\\cmd") &&
+
+		/* Git Bash puts the architecture-specific bin before cmd on PATH.
+		 * The installation's etc/gitconfig lives above that prefix. */
+		for (prefix = prefixes; *prefix; prefix++) {
+			size_t len = wcslen(*prefix);
+
+			if (out_len >= len && !_wcsnicmp(out + out_len - len, *prefix, len)) {
+				out_len -= len;
+				break;
+			}
+		}
+	} else if (out_len >= CONST_STRLEN(L"\\cmd") &&
 	         wcsncmp(&out[out_len - CONST_STRLEN(L"\\cmd")], L"\\cmd", CONST_STRLEN(L"\\cmd")) == 0)
 		out_len -= CONST_STRLEN(L"\\cmd");
 
@@ -199,6 +213,7 @@ static int append_subdir(git_str *out, git_str *path, const char *subdir)
 {
 	static const char* architecture_roots[] = {
 		"",
+		"ucrt64",
 		"mingw64",
 		"mingw32",
 		NULL
