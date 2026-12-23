@@ -8,7 +8,7 @@
 ## Tags and publication
 
 - Commit, tag creation, pushing, and release publication require their own requested scope. Do not automatically tag or push when asked only to fix code or bump a version.
-- Before creating an annotated fork release tag, inspect local and remote tags, require a clean tree, and verify the affected library behavior and gitstatus integration on native Linux; Windows-specific code (`win32` sources) is kept but cannot be built or tested here, so state that when a change touches it. Follow gitstatus's release checks when this change is being shipped in the daemon. Do not label failed or incomplete verification as a tested release.
+- Before creating an annotated fork release tag, inspect local and remote tags, require a clean tree, and verify the affected library behavior and gitstatus integration on Windows and Linux. State explicitly when a platform could not be built or tested. Follow gitstatus's release checks when this change is being shipped in the daemon. Do not label failed or incomplete verification as a tested release.
 - Keep upstream tags unchanged. Never move or overwrite a published fork tag; corrections get a new suffix.
 - When publication is requested, ensure the commit is reachable from an appropriate fork branch, including when developed on a detached submodule HEAD. Push that branch and any explicitly requested tag before publishing the gitstatus commit that pins it.
 - Push named refs only, never all tags indiscriminately. Do not rewrite published history or force-push without explicit authorization.
