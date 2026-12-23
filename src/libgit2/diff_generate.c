@@ -1083,6 +1083,10 @@ static int handle_unmatched_new_item(
 			git_iterator_status_t untracked_state;
 			git_index_entry entry = *nitem;
 
+			/* Advancing the iterator can free the path of the current entry. */
+			if ((entry.path = git_pool_strdup(&diff->base.pool, nitem->path)) == NULL)
+				return -1;
+
 			/* iterate into dir looking for an actual untracked file */
 			if ((error = iterator_advance_over(
 					&info->nitem, &untracked_state, info->new_iter)) < 0)
