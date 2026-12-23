@@ -1694,6 +1694,7 @@ int git_submodule_open(git_repository **subrepo, git_submodule *sm)
 
 struct git_submodule_wd_repo {
 	git_repository *repo;
+	char *path; /* the key in the map */
 	git_futils_filestamp stamp;
 	size_t refs; /* one for the map, one per caller using repo */
 };
@@ -1710,6 +1711,7 @@ static void submodule_wd_repo_release(git_repository *parent, git_submodule_wd_r
 
 	if (!refs) {
 		git_repository_free(entry->repo);
+		git__free(entry->path);
 		git__free(entry);
 	}
 }
@@ -1728,13 +1730,10 @@ void git_submodule__wd_repos_release_odb(git_repository *repo)
 void git_submodule__wd_repos_free(git_repository *repo)
 {
 	git_hashmap_iter_t iter = GIT_HASHMAP_ITER_INIT;
-	const char *key;
 	git_submodule_wd_repo *entry;
 
-	while (git_submodule_wd_repos_iterate(&iter, &key, &entry, &repo->submodule_wd_repos) == 0) {
-		git__free((char *)key);
+	while (git_submodule_wd_repos_iterate(&iter, NULL, &entry, &repo->submodule_wd_repos) == 0)
 		submodule_wd_repo_release(repo, entry);
-	}
 	git_submodule_wd_repos_dispose(&repo->submodule_wd_repos);
 	memset(&repo->submodule_wd_repos, 0, sizeof(repo->submodule_wd_repos));
 }
@@ -1751,7 +1750,6 @@ static int submodule_load_wd_head(git_submodule *sm)
 	git_str path = GIT_STR_INIT;
 	git_futils_filestamp stamp = {{0}};
 	git_submodule_wd_repo *entry = NULL, *old = NULL;
-	char *key = NULL;
 	int error;
 
 	if (git_repository__ensure_not_bare(parent, "open submodule repository") < 0)
@@ -1802,22 +1800,19 @@ static int submodule_load_wd_head(git_submodule *sm)
 			goto done;
 		}
 
-		if ((key = git__strdup(sm->path)) == NULL) {
+		if ((entry->path = git__strdup(sm->path)) == NULL) {
 			error = -1;
 			--entry->refs;
 			goto done;
 		}
 
 		git_mutex_lock(&parent->submodule_wd_repos_lock);
-		if (git_submodule_wd_repos_get(&old, &parent->submodule_wd_repos, key) != 0)
+		if (git_submodule_wd_repos_get(&old, &parent->submodule_wd_repos, entry->path) != 0)
 			old = NULL;
-		/* An existing key is kept, so ours is only stored for a new path. */
-		error = git_submodule_wd_repos_put(&parent->submodule_wd_repos, key, entry);
-		if (!error && !old)
-			key = NULL;
+		/* This also replaces the key, so the old entry can free its own. */
+		error = git_submodule_wd_repos_put(&parent->submodule_wd_repos, entry->path, entry);
 		git_mutex_unlock(&parent->submodule_wd_repos_lock);
 
-		git__free(key);
 		if (error) {
 			--entry->refs;
 			goto done;
